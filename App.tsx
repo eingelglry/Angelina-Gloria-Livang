@@ -112,6 +112,13 @@ const App: React.FC = () => {
     return () => clearInterval(interval);
   }, [myMachine, currentPage]);
 
+  // Occupancy Helpers
+  const getAvailability = (type: MachineType) => {
+    const relevant = machines.filter(m => m.type === type);
+    const available = relevant.filter(m => m.status === MachineStatus.AVAILABLE).length;
+    return { available, total: relevant.length };
+  };
+
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
@@ -181,9 +188,9 @@ const App: React.FC = () => {
   };
 
   const NavigationHeader = ({ onBack, title }: { onBack?: () => void, title?: string }) => (
-    <div className="absolute top-0 left-0 right-0 h-24 flex items-center justify-between px-6 z-[200]">
+    <div className="absolute top-0 left-0 right-0 h-24 flex items-center justify-between px-6 z-[200] pt-[env(safe-area-inset-top)]">
       {onBack ? (
-        <button onClick={onBack} className="w-12 h-12 bg-white rounded-2xl shadow-xl flex items-center justify-center active:scale-90 transition-all border border-slate-100 text-blue-500">
+        <button onClick={onBack} className="w-12 h-12 bg-white rounded-2xl shadow-xl flex items-center justify-center border border-slate-100 text-blue-500">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M15 19l-7-7 7-7" />
           </svg>
@@ -192,7 +199,7 @@ const App: React.FC = () => {
       <div className="flex-1 text-center">
         {title && <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">{title}</span>}
       </div>
-      <button onClick={() => setCurrentPage('HOME')} className="w-12 h-12 bg-white rounded-2xl shadow-xl flex items-center justify-center active:scale-90 transition-all border border-slate-100 text-blue-500">
+      <button onClick={() => setCurrentPage('HOME')} className="w-12 h-12 bg-white rounded-2xl shadow-xl flex items-center justify-center border border-slate-100 text-blue-500">
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
         </svg>
@@ -202,8 +209,8 @@ const App: React.FC = () => {
 
   const renderHome = () => (
     <div className="flex flex-col h-full bg-[#FAFBFF] relative overflow-hidden">
-      <div className="flex-1 overflow-y-auto px-7 py-16 scrollbar-hide animate-slide-up">
-        <div className="flex flex-col items-center mb-12">
+      <div className="flex-1 overflow-y-auto px-7 py-16 scrollbar-hide animate-slide-up pt-[calc(16px+env(safe-area-inset-top))]">
+        <div className="flex flex-col items-center mb-10">
           <label className="cursor-pointer relative mb-6 group">
             <input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, setAppLogo, 'appLogo')} />
             <div className="w-24 h-24 rounded-[36px] bg-white shadow-2xl p-1.5 border border-slate-100 flex items-center justify-center transition-all duration-500 group-hover:scale-105 group-hover:rotate-2">
@@ -224,30 +231,40 @@ const App: React.FC = () => {
           {[
             { label: 'Washer', color: 'blue', desc: 'Hygiene Wash System', type: MachineType.WASHER, img: washerImg, setter: setWasherImg, key: 'washerImg' },
             { label: 'Dryer', color: 'orange', desc: 'Turbo Dry Technology', type: MachineType.DRYER, img: dryerImg, setter: setDryerImg, key: 'dryerImg' },
-          ].map((item, idx) => (
-            <div key={idx} className="group relative bg-white rounded-[40px] p-6 border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-500 flex items-center justify-between">
-              <div className="flex-1">
-                <h3 className="text-xl font-black text-slate-900 tracking-tight leading-none mb-1">{item.label} Hub</h3>
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-5">{item.desc}</p>
-                <button 
-                  onClick={() => { setActiveType(item.type); setCurrentPage('AVAILABILITY'); }}
-                  className={`px-7 py-3 rounded-2xl text-[9px] font-black uppercase tracking-[0.25em] transition-all active:scale-95 shadow-lg shadow-${item.color}-100 bg-${item.color}-600 text-white`}
-                >
-                  Select {item.label}
-                </button>
-              </div>
-              <label className="cursor-pointer shrink-0 ml-4">
-                <input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, item.setter, item.key)} />
-                <div className="w-24 h-24 rounded-[32px] overflow-hidden border-[3px] border-white shadow-xl bg-slate-50 group-hover:scale-105 transition-transform duration-500">
-                  <img src={item.img} className="w-full h-full object-cover" alt={item.label} />
+          ].map((item, idx) => {
+            const stats = getAvailability(item.type);
+            const isAllFull = stats.available === 0;
+            return (
+              <div key={idx} className="group relative bg-white rounded-[40px] p-6 border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-500 flex items-center justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center space-x-2 mb-4">
+                    <h3 className="text-xl font-black text-slate-900 tracking-tight leading-none">{item.label} Hub</h3>
+                    {isAllFull ? (
+                      <span className="text-[7px] font-black bg-red-50 text-red-600 px-2 py-0.5 rounded-full uppercase tracking-widest border border-red-100">Full</span>
+                    ) : (
+                      <span className="text-[7px] font-black bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-full uppercase tracking-widest border border-emerald-100">Live</span>
+                    )}
+                  </div>
+                  <button 
+                    onClick={() => { setActiveType(item.type); setCurrentPage('AVAILABILITY'); }}
+                    className={`px-7 py-3 rounded-2xl text-[9px] font-black uppercase tracking-[0.25em] transition-all shadow-lg shadow-${item.color}-100 bg-${item.color}-600 text-white`}
+                  >
+                    Select {item.label}
+                  </button>
                 </div>
-              </label>
-            </div>
-          ))}
+                <label className="cursor-pointer shrink-0 ml-4">
+                  <input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, item.setter, item.key)} />
+                  <div className="w-24 h-24 rounded-[32px] overflow-hidden border-[3px] border-white shadow-xl bg-slate-50 group-hover:scale-105 transition-transform duration-500">
+                    <img src={item.img} className="w-full h-full object-cover" alt={item.label} />
+                  </div>
+                </label>
+              </div>
+            );
+          })}
           
           <button 
             onClick={() => setCurrentPage('USER_GUIDE')}
-            className="w-full bg-slate-900 text-white p-6 rounded-[40px] flex items-center justify-between shadow-2xl shadow-slate-200 hover:scale-[1.01] active:scale-95 transition-all mt-2"
+            className="w-full bg-slate-900 text-white p-6 rounded-[40px] flex items-center justify-between shadow-2xl shadow-slate-200 mt-2"
           >
             <div className="text-left">
                <h3 className="text-sm font-black text-white tracking-tight uppercase">Manual & Guide</h3>
@@ -263,7 +280,7 @@ const App: React.FC = () => {
           <div className="mt-8 animate-fade-in">
             <button 
               onClick={() => setCurrentPage('TIMER_VIEW')}
-              className="w-full bg-blue-600 text-white p-7 rounded-[48px] flex items-center justify-between shadow-2xl relative overflow-hidden group active:scale-95 transition-all"
+              className="w-full bg-blue-600 text-white p-7 rounded-[48px] flex items-center justify-between shadow-2xl relative overflow-hidden group"
             >
               <div className="absolute inset-0 bg-white/10 group-hover:bg-white/20 transition-colors" />
               <div className="relative text-left z-10">
@@ -277,7 +294,7 @@ const App: React.FC = () => {
           </div>
         )}
 
-        <footer className="mt-20 text-center pb-8">
+        <footer className="mt-16 text-center pb-8 mb-[env(safe-area-inset-bottom)]">
           <p className="text-[8px] font-black text-slate-300 uppercase tracking-[0.6em] mb-4">Smart Dormitory System</p>
           <div className="flex flex-col items-center space-y-2">
             <button 
@@ -289,6 +306,9 @@ const App: React.FC = () => {
             >
               Kolej Cempaka UNIMAS
             </button>
+            <div className="bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+               <span className="text-[7px] font-black text-slate-400 uppercase tracking-[0.2em]">Session: {deviceId.split('_')[1]}</span>
+            </div>
           </div>
         </footer>
       </div>
@@ -299,14 +319,10 @@ const App: React.FC = () => {
     return (
       <div className="flex flex-col h-full bg-[#FAFBFF] relative overflow-hidden">
         <NavigationHeader onBack={() => setCurrentPage('HOME')} title="Manual" />
-        
-        {/* Step-by-Step Header */}
-        <div className="pt-24 px-7 pb-4">
+        <div className="pt-24 px-7 pb-4 pt-[calc(96px+env(safe-area-inset-top))]">
            <h1 className="text-3xl font-black text-slate-900 tracking-tight leading-none mb-2">Step-by-Step</h1>
            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Operation Manual</p>
         </div>
-
-        {/* Segmented Control */}
         <div className="px-7 py-4">
           <div className="flex bg-slate-100 p-1.5 rounded-[24px] border border-white shadow-inner">
             <button 
@@ -329,7 +345,6 @@ const App: React.FC = () => {
             </button>
           </div>
         </div>
-
         <div className="flex-1 overflow-y-auto px-7 pb-32 scrollbar-hide animate-slide-up">
           {guideSubTab === 'TOKENS' && (
             <div className="space-y-6 animate-fade-in">
@@ -350,7 +365,6 @@ const App: React.FC = () => {
               </div>
             </div>
           )}
-
           {guideSubTab === 'WASHER' && (
             <div className="space-y-6 animate-fade-in">
               <h2 className="text-xl font-black text-blue-600 mb-6">Washer Operations</h2>
@@ -373,7 +387,6 @@ const App: React.FC = () => {
               </div>
             </div>
           )}
-
           {guideSubTab === 'DRYER' && (
             <div className="space-y-6 animate-fade-in">
               <h2 className="text-xl font-black text-orange-600 mb-6">Dryer Operations</h2>
@@ -457,10 +470,9 @@ const App: React.FC = () => {
               </div>
             )}
           </div>
-          
           <button 
             onClick={() => setCurrentPage('HOME')} 
-            className="w-full max-w-[240px] py-4 bg-white rounded-2xl border border-slate-100 text-slate-400 font-black text-[9px] tracking-[0.4em] uppercase shadow-sm hover:text-slate-600 transition-all active:scale-95"
+            className="w-full max-w-[240px] py-4 bg-white rounded-2xl border border-slate-100 text-slate-400 font-black text-[9px] tracking-[0.4em] uppercase shadow-sm"
           >
             Return to Dashboard
           </button>
@@ -470,22 +482,22 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto h-screen sm:p-4 flex items-center justify-center">
+    <div className="max-w-md mx-auto h-screen sm:p-4 flex items-center justify-center overflow-hidden">
       <div className="w-full h-full max-h-[920px] bg-white shadow-2xl rounded-none sm:rounded-[56px] overflow-hidden relative border border-slate-100 flex flex-col">
         {currentPage === 'HOME' && renderHome()}
         
         {currentPage === 'AVAILABILITY' && (
           <div className="flex flex-col h-full bg-[#FAFBFF] relative overflow-hidden">
             <NavigationHeader onBack={() => setCurrentPage('HOME')} title="Floor Status" />
-            <div className="flex-1 overflow-y-auto px-6 py-24 scrollbar-hide animate-slide-up">
+            <div className="flex-1 overflow-y-auto px-6 py-24 scrollbar-hide animate-slide-up pt-[calc(96px+env(safe-area-inset-top))]">
               <div className="mb-8 flex items-center justify-between">
                 <h2 className="text-3xl font-black text-slate-900 tracking-tight">{activeType === MachineType.WASHER ? 'Washers' : 'Dryers'}</h2>
                 <div className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">
                    <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
-                   <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Shared Fleet</span>
+                   <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Shared Live</span>
                 </div>
               </div>
-              <div className="grid grid-cols-1 gap-5">
+              <div className="grid grid-cols-1 gap-5 pb-20">
                 {machines.filter(m => m.type === activeType).map(machine => (
                   <MachineCard 
                     key={machine.id} 
@@ -531,7 +543,7 @@ const App: React.FC = () => {
                     <span className="text-sm font-black text-blue-600">{selectedMachine?.type === MachineType.WASHER ? '35 MIN' : '45 MIN'}</span>
                   </div>
                 </div>
-                <button onClick={confirmBooking} className="w-full py-5 bg-slate-900 text-white rounded-[24px] font-black text-[11px] tracking-widest uppercase active:scale-95 transition-all shadow-xl">Confirm & Start</button>
+                <button onClick={confirmBooking} className="w-full py-5 bg-slate-900 text-white rounded-[24px] font-black text-[11px] tracking-widest uppercase shadow-xl">Confirm & Start</button>
               </div>
             </div>
           </div>

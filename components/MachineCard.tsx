@@ -29,8 +29,9 @@ const MachineCard: React.FC<MachineCardProps> = ({ machine, customIcon, deviceId
 
   return (
     <div className={`relative bg-white rounded-[32px] p-5 shadow-sm transition-all duration-500 border
-      ${isMine ? 'ring-2 ring-blue-500 ring-offset-4 scale-[1.02] border-blue-100 z-10' : 'border-slate-100'}
-      ${isOccupiedByOther ? 'opacity-60 bg-slate-50/50' : 'hover:shadow-xl hover:shadow-slate-200/50'}
+      ${isMine ? 'ring-2 ring-blue-500 ring-offset-4 scale-[1.02] border-blue-100 z-10' : ''}
+      ${isOccupiedByOther ? 'border-red-500/30 bg-red-50/10' : 'border-slate-100'}
+      ${!isMine && !isAvailable ? 'grayscale-[0.5]' : 'hover:shadow-xl'}
     `}>
       
       {/* Dynamic Glow for My Active Machine */}
@@ -46,7 +47,7 @@ const MachineCard: React.FC<MachineCardProps> = ({ machine, customIcon, deviceId
           </div>
         )}
         {isOccupiedByOther && (
-          <div className="bg-slate-800 text-white px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest flex items-center space-x-1">
+          <div className="bg-red-600 text-white px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest flex items-center space-x-1 shadow-md">
             <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" /></svg>
             <span>Occupied</span>
           </div>
@@ -57,14 +58,14 @@ const MachineCard: React.FC<MachineCardProps> = ({ machine, customIcon, deviceId
         <label className={`relative shrink-0 ${isOccupiedByOther ? 'cursor-not-allowed' : 'cursor-pointer'} group/icon`}>
           <input type="file" disabled={isOccupiedByOther} className="hidden" accept="image/*" onChange={handleFileChange} />
           <div className={`w-20 h-20 rounded-[28px] bg-slate-100 flex items-center justify-center overflow-hidden border-[3px] border-white shadow-sm transition-all duration-300
-            ${isOccupiedByOther ? 'grayscale' : 'group-hover/icon:rotate-2'}
+            ${isOccupiedByOther ? 'opacity-60' : 'group-hover/icon:rotate-2'}
           `}>
             <img src={customIcon} alt={machine.name} className="w-full h-full object-cover" />
           </div>
         </label>
 
         <div className="flex-1 pt-1">
-          <h3 className={`text-lg font-black tracking-tight leading-none mb-2 ${isOccupiedByOther ? 'text-slate-400' : 'text-slate-900'}`}>{machine.name}</h3>
+          <h3 className={`text-lg font-black tracking-tight leading-none mb-2 ${isOccupiedByOther ? 'text-red-900/40' : 'text-slate-900'}`}>{machine.name}</h3>
           
           <div className="flex items-center">
             {isAvailable ? (
@@ -74,9 +75,9 @@ const MachineCard: React.FC<MachineCardProps> = ({ machine, customIcon, deviceId
               </div>
             ) : (
               <div className="flex items-center space-x-1.5">
-                <div className={`w-2 h-2 rounded-full ${isMine ? 'bg-blue-500 animate-pulse' : 'bg-slate-400'}`}></div>
-                <span className={`text-[10px] font-black uppercase tracking-widest ${isMine ? 'text-blue-600' : 'text-slate-500'}`}>
-                  {machine.remainingMinutes}m left
+                <div className={`w-2 h-2 rounded-full ${isMine ? 'bg-blue-500 animate-pulse' : 'bg-red-500'}`}></div>
+                <span className={`text-[10px] font-black uppercase tracking-widest ${isMine ? 'text-blue-600' : 'text-red-600'}`}>
+                  {machine.remainingMinutes}m remaining
                 </span>
               </div>
             )}
@@ -93,7 +94,7 @@ const MachineCard: React.FC<MachineCardProps> = ({ machine, customIcon, deviceId
               ? 'bg-slate-900 text-white hover:bg-black active:scale-[0.98] shadow-xl shadow-slate-200' 
               : isMine 
                 ? 'bg-blue-600 text-white shadow-xl shadow-blue-200 active:scale-[0.98]' 
-                : 'bg-slate-200 text-slate-400 cursor-not-allowed'}
+                : 'bg-red-50 text-red-400 cursor-not-allowed border border-red-100'}
           `}
         >
           {isAvailable ? 'Book Machine' : isMine ? 'View Progress' : 'In Use by Other'}

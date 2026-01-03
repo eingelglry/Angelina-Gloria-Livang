@@ -3,8 +3,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Cempaka Laundry Dashboard</title>
+    <!-- APK/PWA Readiness Tags -->
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="mobile-web-app-capable" content="yes">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -14,6 +20,9 @@
             padding: 0;
             background-color: #f8fafc;
             color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overflow: hidden;
         }
         .scrollbar-hide::-webkit-scrollbar {
             display: none;
@@ -47,6 +56,11 @@
             background: rgba(255, 255, 255, 0.8);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
+        }
+        /* Mobile-friendly button active states */
+        button:active {
+            transform: scale(0.96);
+            opacity: 0.9;
         }
     </style>
 <script type="importmap">
